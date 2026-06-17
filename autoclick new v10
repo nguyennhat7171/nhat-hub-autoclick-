@@ -1,0 +1,119 @@
+--[[
+    ███╗   ██╗██╗  ██╗ █████╗ ████████╗    ██╗  ██╗██╗   ██╗██████╗ 
+    ████╗  ██║██║  ██║██╔══██╗╚══██╔══╝    ██║  ██║██║   ██║██╔══██╗
+    ██╔██╗ ██║███████║███████║   ██║       ███████║██║   ██║██████╔╝
+    ██║╚██╗██║██╔══██║██╔══██║   ██║       ██╔══██║██║   ██║██╔══██╗
+    ██║ ╚████║██║  ██║██║  ██║   ██║       ██║  ██║╚██████╔╝██████╔╝
+    ╚═╝  ╚═══╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝       ╚═╝  ╚═╝ ╚═════╝ ╚═════╝ 
+    
+                    N H A T   H U B
+                 Auto Tap - Nút Tròn Di Chuyển
+]]
+
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+local Window = Rayfield:CreateWindow({
+    Name = "Nhat Hub - Auto Tap",
+    LoadingTitle = "Auto Tap Menu",
+    LoadingSubtitle = "Blox Fruits",
+})
+
+local MainTab = Window:CreateTab("Auto Tap Menu", 4483362458)
+
+MainTab:CreateSection("Auto Tap Control")
+
+local DelaySlider = MainTab:CreateSlider({
+    Name = "Delay (Càng nhỏ càng nhanh)",
+    Range = {0.01, 0.3},
+    Increment = 0.01,
+    CurrentValue = 0.05,
+    Callback = function(Value)
+        getgenv().TapDelay = Value
+    end,
+})
+
+local AutoTapToggle = MainTab:CreateToggle({
+    Name = "AutoTap: OFF",
+    CurrentValue = false,
+    Callback = function(Value)
+        getgenv().AutoTap = Value
+        if Value then
+            AutoTapToggle:Set("AutoTap: ON")
+        else
+            AutoTapToggle:Set("AutoTap: OFF")
+        end
+    end,
+})
+
+-- ==================== NÚT TRÒN DI CHUYỂN ====================
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "NhatHubTapButton"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = game:GetService("CoreGui")
+
+local DragButton = Instance.new("TextButton")
+DragButton.Size = UDim2.new(0, 70, 0, 70)
+DragButton.Position = UDim2.new(0.5, -35, 0.6, 0)
+DragButton.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+DragButton.Text = "TAP"
+DragButton.TextColor3 = Color3.new(1,1,1)
+DragButton.TextScaled = true
+DragButton.Font = Enum.Font.GothamBold
+DragButton.BorderSizePixel = 0
+DragButton.Parent = ScreenGui
+
+-- Làm nút tròn
+local UICorner = Instance.new("UICorner")
+UICorner.CornerRadius = UDim.new(1, 0)
+UICorner.Parent = DragButton
+
+-- Drag functionality
+local dragging = false
+local dragInput
+local dragStart
+local startPos
+
+DragButton.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = DragButton.Position
+    end
+end)
+
+DragButton.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end)
+
+game:GetService("UserInputService").InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - dragStart
+        DragButton.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+-- Cập nhật vị trí tap theo nút
+spawn(function()
+    while true do
+        if getgenv().AutoTap then
+            pcall(function()
+                local pos = DragButton.AbsolutePosition + Vector2.new(35, 35) -- giữa nút
+                local vim = game:GetService("VirtualInputManager")
+                vim:SendMouseButtonEvent(pos.X, pos.Y, 0, true, game, 1)
+                task.wait(getgenv().TapDelay or 0.05)
+                vim:SendMouseButtonEvent(pos.X, pos.Y, 0, false, game, 1)
+            end)
+        end
+        task.wait(getgenv().TapDelay or 0.05)
+    end
+end)
+
+Rayfield:Notify({
+    Title = "Nhat Hub",
+    Content = "Nút tròn đã xuất hiện!\nKéo nút đến vị trí muốn tap rồi bật AutoTap.",
+    Duration = 8,
+})
+
+print("✅ Nhat Hub - Nút Tròn Di Chuyển Loaded!")
